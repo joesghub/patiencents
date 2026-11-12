@@ -143,8 +143,8 @@ How one number travels through all three tiers:
 |-----|----------|
 | 0001 | ✅ MVP demo-core scope (written) |
 | 0002 | ✅ Dedicated `patiencents` repository for the product (written) |
-| 0003 | React Native + Expo, over a Next.js web app (native-over-web) |
-| 0004 | React Native Paper as the design system |
+| 0003 | ✅ React Native + Expo, over a web app (native-over-web) (written) |
+| 0004 | ✅ React Native Paper as the design system (written) |
 | 0005 | Supabase (Postgres) for database + auth + RLS |
 | 0006 | Vercel for the backend / API tier |
 | 0007 | Plaid Sandbox + seeded data (seeded is primary for demo-core) |

@@ -147,8 +147,9 @@ How one number travels through all three tiers:
 | 0004 | ✅ React Native Paper as the design system (written) |
 | 0005 | ✅ Supabase (Postgres) for database + auth + RLS (written) |
 | 0006 | ✅ SQL migrations applied via dashboard, not the CLI (written) |
-| 0007 | Vercel for the backend / API tier |
-| 0008 | Plaid Sandbox + seeded data (seeded is primary for demo-core) |
-| 0009 | Scheduler with manual "run now" triggers |
+| 0007 | ✅ Buy Day as a live projection (ETA from savings rate) (written) |
+| 0008 | Vercel for the backend / API tier |
+| 0009 | Plaid Sandbox + seeded data (seeded is primary for demo-core) |
+| 0010 | Scheduler with manual "run now" triggers |
 
 Each is written **when the choice is actually made**, not in advance.

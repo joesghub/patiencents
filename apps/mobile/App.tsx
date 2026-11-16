@@ -7,6 +7,7 @@ import { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import SignIn from './screens/SignIn';
 import Home from './screens/Home';
+import { patiencentsTheme, colors } from './lib/theme';
 
 export default function App() {
   // Who is logged in (null = nobody). null while we're still checking.
@@ -31,7 +32,9 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <PaperProvider>
+      {/* Pin our brand LIGHT theme so cards stay light (even in OS dark mode)
+          and Paper's components use Patiencents blue, not Material purple. */}
+      <PaperProvider theme={patiencentsTheme}>
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" />
@@ -52,6 +55,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E6F4FE',
+    backgroundColor: colors.green,
   },
 });

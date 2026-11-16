@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TextInput, Button, Text, HelperText } from 'react-native-paper';
 import { supabase } from '../lib/supabase';
+import { colors } from '../lib/theme';
 
 export default function SignIn() {
   // Form state: one piece of state per field, plus error + loading flags.
@@ -68,12 +69,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#E6F4FE',
+    backgroundColor: colors.green,
   },
   title: {
     textAlign: 'center',
     marginBottom: 24,
-    color: '#1B4965',
+    color: colors.cream,
   },
   input: {
     marginBottom: 12,

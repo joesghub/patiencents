@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { Profile, daysUntilPayday } from './budget';
-import { buildLedger, LedgerDay } from './ledger';
+import { buildLedger, LedgerDay, SavingsDay, summarizeSavings } from './ledger';
 
 export type TransactionRow = {
   id: string;
@@ -15,16 +15,6 @@ export type TransactionRow = {
   is_income: boolean;
   status: 'pending' | 'confirmed';
   settles_on: string | null;
-};
-
-// One day's savings for the Savings screen.
-export type SavingsDay = {
-  day: string;
-  amount: number; // that day's leftover (budget − spent)
-  budget: number; // that day's budget
-  spent: number; // that day's spending
-  settled: boolean; // true = all that day's transactions have cleared
-  lands: string | null; // when a not-yet-settled day will clear
 };
 
 export type BudgetData = {
@@ -84,28 +74,12 @@ export function useBudgetData(): BudgetData {
         .reduce((sum, t) => sum + Number(t.amount), 0);
       setBudget((income - spentBeforeToday) / daysUntilPayday(profile.next_payday));
 
-      // Per-day savings (newest first). A day is "settled" if every transaction
-      // that day has cleared; otherwise it is still incoming.
-      const savings: SavingsDay[] = [...days].reverse().map((d) => ({
-        day: d.day,
-        amount: d.deposit,
-        budget: d.budget,
-        spent: d.spent,
-        settled: d.txns.every((t) => t.status === 'confirmed'),
-        lands:
-          d.txns
-            .filter((t) => t.status === 'pending')
-            .map((t) => t.settles_on)
-            .sort()
-            .at(-1) ?? null,
-      }));
-      setSavingsDays(savings);
-
-      // Pot = sum of settled days' leftovers; projected also adds the settling ones.
-      const confirmedTotal = savings.filter((s) => s.settled).reduce((s, x) => s + x.amount, 0);
-      setPotConfirmed(confirmedTotal);
-      setProjectedPot(savings.reduce((s, x) => s + x.amount, 0));
-      setPotAsOf(savings.find((s) => s.settled)?.day ?? today);
+      // Per-day savings + pot totals (pure, tested — see summarizeSavings).
+      const summary = summarizeSavings(days);
+      setSavingsDays(summary.savingsDays);
+      setPotConfirmed(summary.potConfirmed);
+      setProjectedPot(summary.projectedPot);
+      setPotAsOf(summary.potAsOf ?? today);
 
       setLoading(false);
     }

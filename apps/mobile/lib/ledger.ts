@@ -59,3 +59,49 @@ export function buildLedger<T extends Txn>(
 
   return result; // chronological; reverse in the UI for newest-first
 }
+
+// ── Savings summary ──────────────────────────────────────────────────────────
+// Turn the ledger into the Savings view: one entry per day (newest first), plus
+// the pot totals. A day is "settled" once all its transactions have cleared;
+// the pot counts settled days, and the projection adds the still-settling ones.
+export type SavingsDay = {
+  day: string;
+  amount: number; // that day's leftover (budget − spent)
+  budget: number;
+  spent: number;
+  settled: boolean;
+  lands: string | null; // when a not-yet-settled day will clear
+};
+
+export type SavingsSummary = {
+  savingsDays: SavingsDay[]; // newest first
+  potConfirmed: number; // sum of settled days' leftovers
+  projectedPot: number; // confirmed + still-settling days
+  potAsOf: string | null; // most recent fully-settled day
+};
+
+type Settleable = { status: 'pending' | 'confirmed'; settles_on: string | null };
+
+export function summarizeSavings<T extends Settleable>(
+  ledger: LedgerDay<T>[]
+): SavingsSummary {
+  const savingsDays: SavingsDay[] = [...ledger].reverse().map((d) => ({
+    day: d.day,
+    amount: d.deposit,
+    budget: d.budget,
+    spent: d.spent,
+    settled: d.txns.every((t) => t.status === 'confirmed'),
+    lands:
+      d.txns
+        .filter((t) => t.status === 'pending')
+        .map((t) => t.settles_on)
+        .sort()
+        .at(-1) ?? null,
+  }));
+
+  const potConfirmed = savingsDays.filter((s) => s.settled).reduce((sum, s) => sum + s.amount, 0);
+  const projectedPot = savingsDays.reduce((sum, s) => sum + s.amount, 0);
+  const potAsOf = savingsDays.find((s) => s.settled)?.day ?? null;
+
+  return { savingsDays, potConfirmed, projectedPot, potAsOf };
+}

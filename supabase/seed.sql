@@ -45,6 +45,14 @@ begin
     (uid, date_trunc('month', now())::date + 8, 'Takeout',       22.00, 'usuals',     false),
     (uid, date_trunc('month', now())::date + 9, 'Streaming',     15.00, 'usuals',     false);
 
+  -- Two still-clearing (pending) charges dated today, to exercise the forecast
+  -- path from ADR-0008. They are NOT yet in the confirmed pot; today's pot
+  -- contribution stays provisional until the later of these settles.
+  insert into public.transactions
+    (user_id, occurred_on, description, amount, bucket, is_income, status, settles_on) values
+    (uid, now()::date, 'Pharmacy', 18.00, 'essentials', false, 'pending', now()::date + 2),
+    (uid, now()::date, 'Lunch',    14.00, 'usuals',     false, 'pending', now()::date + 3);
+
   -- A couple of Patience Pot additions (restraint saved).
   insert into public.pot_entries (user_id, amount) values
     (uid, 12.00),

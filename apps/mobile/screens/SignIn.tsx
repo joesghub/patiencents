@@ -1,7 +1,7 @@
 // SignIn.tsx — sign in OR create an account. New accounts get their own isolated
 // data (RLS keys on the user id), so classmates never collide with each other.
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, Image } from 'react-native';
 import { TextInput, Button, Text, HelperText } from 'react-native-paper';
 import { supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -36,6 +36,7 @@ export default function SignIn() {
 
   return (
     <View style={styles.container}>
+      <Image source={require('../assets/icon.png')} style={styles.logo} />
       <Text variant="headlineMedium" style={styles.title}>
         Patiencents
       </Text>
@@ -92,6 +93,7 @@ const styles = StyleSheet.create({
     padding: 24,
     backgroundColor: colors.green,
   },
+  logo: { width: 84, height: 84, borderRadius: 20, alignSelf: 'center', marginBottom: 16 },
   title: {
     textAlign: 'center',
     marginBottom: 24,

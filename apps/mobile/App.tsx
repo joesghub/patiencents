@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View, ActivityIndicator, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { PaperProvider, Text } from 'react-native-paper';
+import { PaperProvider, Text, Button } from 'react-native-paper';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import SignIn from './screens/SignIn';
 import Home from './screens/Home';
 import Transactions from './screens/Transactions';
 import Savings from './screens/Savings';
+import AddTransaction from './screens/AddTransaction';
 import { patiencentsTheme, colors } from './lib/theme';
 import { useBudgetData } from './lib/useBudgetData';
 
@@ -21,7 +22,6 @@ const TABS: { key: Screen; label: string }[] = [
   { key: 'savings', label: 'Savings' },
 ];
 
-// Bottom tab bar: three buttons that set the active screen.
 function TabBar({ screen, onChange }: { screen: Screen; onChange: (s: Screen) => void }) {
   return (
     <View style={styles.tabBar}>
@@ -36,10 +36,12 @@ function TabBar({ screen, onChange }: { screen: Screen; onChange: (s: Screen) =>
   );
 }
 
-// Rendered once signed in. Fetches data ONCE and shows the active tab's screen.
+// Rendered once signed in. Fetches data ONCE and shows the active tab's screen,
+// plus a floating "+ Add" button that opens the add-transaction form.
 function Main() {
   const data = useBudgetData();
   const [screen, setScreen] = useState<Screen>('home');
+  const [addVisible, setAddVisible] = useState(false);
 
   return (
     <View style={styles.flex}>
@@ -54,7 +56,21 @@ function Main() {
         {screen === 'transactions' && <Transactions data={data} />}
         {screen === 'savings' && <Savings data={data} />}
       </View>
+
+      <Button mode="contained" onPress={() => setAddVisible(true)} style={styles.addButton}>
+        + Add
+      </Button>
+
       <TabBar screen={screen} onChange={setScreen} />
+
+      <AddTransaction
+        visible={addVisible}
+        onDismiss={() => setAddVisible(false)}
+        onAdded={() => {
+          setAddVisible(false);
+          data.reload(); // refresh budget / pot / ledger with the new row
+        }}
+      />
     </View>
   );
 }
@@ -99,6 +115,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.green,
+  },
+  addButton: {
+    position: 'absolute',
+    right: 16,
+    bottom: 74,
+    borderRadius: 24,
   },
   tabBar: {
     flexDirection: 'row',

@@ -23,6 +23,8 @@ export const patiencentsTheme = {
     primary: colors.gold, // filled buttons, focus rings, spinners
     onPrimary: colors.green, // text sitting ON a gold button (dark, readable)
     secondary: colors.mint,
+    secondaryContainer: colors.gold, // selected segmented-button background
+    onSecondaryContainer: colors.green, // its text/check
     background: colors.green,
     surface: colors.greenCard, // Card / sheet surfaces
     onSurface: colors.cream, // text on those surfaces

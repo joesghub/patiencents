@@ -1,7 +1,7 @@
 // Home.tsx — the animated summary screen. Two big numbers (Today's Budget and
 // Patience Pot) that count up on load; tapping a card navigates to its detail.
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View, Animated } from 'react-native';
+import { StyleSheet, View, Animated, Image } from 'react-native';
 import { Text, Button, Card, ActivityIndicator } from 'react-native-paper';
 import { supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
@@ -38,6 +38,7 @@ export default function Home({ data, onOpenTransactions, onOpenSavings }: Props)
   return (
     <View style={styles.container}>
       <Animated.View style={{ opacity: anim, transform: [{ translateY: slide }] }}>
+        <Image source={require('../assets/icon.png')} style={styles.logo} />
         <Text style={styles.tagline}>Patience pays.</Text>
 
         <Card style={styles.card} onPress={onOpenTransactions} mode="elevated">
@@ -79,6 +80,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.green,
   },
   centered: { alignItems: 'center' },
+  logo: {
+    width: 84,
+    height: 84,
+    borderRadius: 20,
+    alignSelf: 'center',
+    marginBottom: 10,
+  },
   tagline: {
     textAlign: 'center',
     color: colors.mint,

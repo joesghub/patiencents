@@ -1,60 +1,113 @@
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Pressable } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { PaperProvider } from 'react-native-paper';
+import { PaperProvider, Text } from 'react-native-paper';
 import { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 import SignIn from './screens/SignIn';
 import Home from './screens/Home';
+import Transactions from './screens/Transactions';
+import Savings from './screens/Savings';
 import { patiencentsTheme, colors } from './lib/theme';
+import { useBudgetData } from './lib/useBudgetData';
+
+// Which screen the signed-in user is on (our lightweight router, ADR-0009).
+type Screen = 'home' | 'transactions' | 'savings';
+
+const TABS: { key: Screen; label: string }[] = [
+  { key: 'home', label: 'Home' },
+  { key: 'transactions', label: 'Transactions' },
+  { key: 'savings', label: 'Savings' },
+];
+
+// Bottom tab bar: three buttons that set the active screen.
+function TabBar({ screen, onChange }: { screen: Screen; onChange: (s: Screen) => void }) {
+  return (
+    <View style={styles.tabBar}>
+      {TABS.map((tab) => (
+        <Pressable key={tab.key} style={styles.tab} onPress={() => onChange(tab.key)}>
+          <Text style={[styles.tabLabel, screen === tab.key && styles.tabLabelActive]}>
+            {tab.label}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+// Rendered once signed in. Fetches data ONCE and shows the active tab's screen.
+function Main() {
+  const data = useBudgetData();
+  const [screen, setScreen] = useState<Screen>('home');
+
+  return (
+    <View style={styles.flex}>
+      <View style={styles.flex}>
+        {screen === 'home' && (
+          <Home
+            data={data}
+            onOpenTransactions={() => setScreen('transactions')}
+            onOpenSavings={() => setScreen('savings')}
+          />
+        )}
+        {screen === 'transactions' && <Transactions data={data} />}
+        {screen === 'savings' && <Savings data={data} />}
+      </View>
+      <TabBar screen={screen} onChange={setScreen} />
+    </View>
+  );
+}
 
 export default function App() {
-  // Who is logged in (null = nobody). null while we're still checking.
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // 1. On startup, ask Supabase if there's already a saved session.
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setLoading(false);
     });
-
-    // 2. Then listen for changes (sign in / sign out) and update state.
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
     });
-
-    // 3. Stop listening when the app closes.
     return () => sub.subscription.unsubscribe();
   }, []);
 
   return (
     <SafeAreaProvider>
-      {/* Pin our brand LIGHT theme so cards stay light (even in OS dark mode)
-          and Paper's components use Patiencents blue, not Material purple. */}
       <PaperProvider theme={patiencentsTheme}>
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" />
           </View>
         ) : session ? (
-          <Home session={session} />
+          <Main />
         ) : (
           <SignIn />
         )}
-        <StatusBar style="auto" />
+        <StatusBar style="light" />
       </PaperProvider>
     </SafeAreaProvider>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1 },
   center: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.green,
   },
+  tabBar: {
+    flexDirection: 'row',
+    backgroundColor: colors.greenCard,
+    borderTopWidth: 1,
+    borderTopColor: colors.gold,
+    paddingBottom: 10,
+  },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 12 },
+  tabLabel: { color: colors.mint, fontSize: 13 },
+  tabLabelActive: { color: colors.gold, fontWeight: '700' },
 });

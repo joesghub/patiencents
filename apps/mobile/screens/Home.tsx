@@ -1,190 +1,69 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, View, FlatList } from 'react-native';
-import { Text, Button, List, ActivityIndicator, Divider, Card } from 'react-native-paper';
-import { Session } from '@supabase/supabase-js';
+// Home.tsx — the animated summary screen. Two big numbers (Today's Budget and
+// Patience Pot) that count up on load; tapping a card navigates to its detail.
+import { useEffect, useRef } from 'react';
+import { StyleSheet, View, Animated } from 'react-native';
+import { Text, Button, Card, ActivityIndicator } from 'react-native-paper';
 import { supabase } from '../lib/supabase';
-import { computeTodaysBudget, PotEntry, Profile } from '../lib/budget';
-import { dailySpending, computePotDeposit } from '../lib/pot';
 import { colors } from '../lib/theme';
+import { BudgetData } from '../lib/useBudgetData';
+import { useCountUp } from '../lib/useCountUp';
 
-type TransactionRow = {
-  id: string;
-  occurred_on: string;
-  description: string;
-  amount: number;
-  bucket: string;
-  is_income: boolean;
-  status: 'pending' | 'confirmed'; // from ADR-0008's status column
-  settles_on: string | null; // when a pending row clears
+type Props = {
+  data: BudgetData;
+  onOpenTransactions: () => void;
+  onOpenSavings: () => void;
 };
 
-// One line of the "incoming" forecast: a day's projected pot deposit + when it lands.
-type Incoming = { day: string; amount: number; lands: string | null };
+export default function Home({ data, onOpenTransactions, onOpenSavings }: Props) {
+  // The big numbers roll up from 0 each time the screen mounts.
+  const budget = useCountUp(data.budget);
+  const pot = useCountUp(data.potConfirmed);
+  const incomingTotal = data.projectedPot - data.potConfirmed;
 
-// Today as a local "YYYY-MM-DD" string (same calendar-parts trick as budget.ts).
-function todayISO(): string {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
-export default function Home({ session }: { session: Session }) {
-  const [transactions, setTransactions] = useState<TransactionRow[]>([]);
-  const [budget, setBudget] = useState<number | null>(null);
-  const [potConfirmed, setPotConfirmed] = useState(0); // settled pot balance
-  const [potAsOf, setPotAsOf] = useState(''); // last fully-settled day
-  const [incoming, setIncoming] = useState<Incoming[]>([]); // the forecast
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
+  // Fade + slide the whole screen in on mount (JS driver — works on web).
+  const anim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    async function load() {
-      // Fetch the three things the budget + pot need, in parallel.
-      const [txnRes, potRes, profileRes] = await Promise.all([
-        supabase.from('transactions').select('*').order('occurred_on', { ascending: true }),
-        supabase.from('pot_entries').select('amount'),
-        supabase.from('profiles').select('monthly_income, next_payday').single(),
-      ]);
+    Animated.timing(anim, { toValue: 1, duration: 500, useNativeDriver: false }).start();
+  }, [anim]);
+  const slide = anim.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
 
-      const firstError = txnRes.error || potRes.error || profileRes.error;
-      if (firstError) {
-        setError(firstError.message);
-        setLoading(false);
-        return;
-      }
-
-      const txns = (txnRes.data ?? []) as TransactionRow[];
-      const pot = (potRes.data ?? []) as PotEntry[];
-      const profile = profileRes.data as Profile;
-      setTransactions(txns);
-
-      // Today's Budget (includes pending spending — the cautious ceiling, ADR-0008).
-      const budgetNum = computeTodaysBudget(txns, pot, profile);
-      setBudget(budgetNum);
-
-      // ── Patience Pot (ADR-0008) ──────────────────────────────────────────
-      // Confirmed balance = the settled pot ledger; "as of" = last confirmed day.
-      const confirmed = txns.filter((t) => t.status === 'confirmed');
-      const confirmedPot = pot.reduce((sum, p) => sum + Number(p.amount), 0);
-      const lastConfirmedDay =
-        confirmed.map((t) => t.occurred_on).sort().at(-1) ?? todayISO();
-      setPotConfirmed(confirmedPot);
-      setPotAsOf(lastConfirmedDay);
-
-      // Incoming forecast = each day that still has pending charges → its
-      // projected deposit (budget − that day's spending, floored), dated by the
-      // latest settlement of that day's pending rows.
-      const pending = txns.filter((t) => t.status === 'pending');
-      const pendingDays = [...new Set(pending.map((t) => t.occurred_on))];
-      const forecast: Incoming[] = pendingDays
-        .map((day) => {
-          const deposit = computePotDeposit(budgetNum, dailySpending(txns, day));
-          const lands = pending
-            .filter((t) => t.occurred_on === day)
-            .map((t) => t.settles_on)
-            .sort()
-            .at(-1) ?? null;
-          return { day, amount: deposit, lands };
-        })
-        .filter((row) => row.amount > 0);
-      setIncoming(forecast);
-
-      setLoading(false);
-    }
-    load();
-  }, []);
-
-  // Projected pot = what's confirmed now plus everything still incoming.
-  const projectedPot = potConfirmed + incoming.reduce((s, i) => s + i.amount, 0);
+  if (data.loading) {
+    return (
+      <View style={[styles.container, styles.centered]}>
+        <ActivityIndicator size="large" />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>
-      {loading ? (
-        <ActivityIndicator style={styles.spinner} />
-      ) : error ? (
-        <Text style={styles.error}>{error}</Text>
-      ) : (
-        <>
-          <Card style={styles.hero} mode="elevated">
-            <Card.Content style={styles.heroContent}>
-              <Text variant="labelLarge" style={styles.heroLabel}>
-                Today's Budget
-              </Text>
-              <Text variant="displaySmall" style={styles.heroNumber}>
-                ${(budget ?? 0).toFixed(2)}
-              </Text>
-              <Text variant="bodySmall" style={styles.heroSub}>
-                to spend today
-              </Text>
-            </Card.Content>
-          </Card>
+      <Animated.View style={{ opacity: anim, transform: [{ translateY: slide }] }}>
+        <Text style={styles.tagline}>Patience pays.</Text>
 
-          <Card style={styles.pot} mode="elevated">
-            <Card.Content>
-              <Text variant="labelLarge" style={styles.heroLabel}>
-                Patience Pot
-              </Text>
-              <Text variant="headlineMedium" style={styles.heroNumber}>
-                ${potConfirmed.toFixed(2)}
-              </Text>
-              <Text variant="bodySmall" style={styles.heroSub}>
-                saved · as of {potAsOf}
-              </Text>
+        <Card style={styles.card} onPress={onOpenTransactions} mode="elevated">
+          <Card.Content style={styles.cardContent}>
+            <Text style={styles.label}>Today's Budget</Text>
+            <Text style={styles.big}>${budget.toFixed(2)}</Text>
+            <Text style={styles.hint}>tap for transactions ›</Text>
+          </Card.Content>
+        </Card>
 
-              {incoming.length > 0 && (
-                <>
-                  <Divider style={styles.potDivider} />
-                  <Text variant="labelMedium" style={styles.incomingLabel}>
-                    Incoming
-                  </Text>
-                  {incoming.map((row) => (
-                    <View key={row.day} style={styles.incomingRow}>
-                      <Text style={styles.incomingText}>
-                        +${row.amount.toFixed(2)}
-                      </Text>
-                      <Text style={styles.incomingText}>
-                        lands {row.lands ?? 'soon'}
-                      </Text>
-                    </View>
-                  ))}
-                  <Text variant="bodySmall" style={styles.heroSub}>
-                    projected ${projectedPot.toFixed(2)}
-                  </Text>
-                </>
-              )}
-            </Card.Content>
-          </Card>
+        <Card style={styles.card} onPress={onOpenSavings} mode="elevated">
+          <Card.Content style={styles.cardContent}>
+            <Text style={styles.label}>Patience Pot</Text>
+            <Text style={styles.big}>${pot.toFixed(2)}</Text>
+            <Text style={styles.hint}>
+              {incomingTotal > 0 ? `+$${incomingTotal.toFixed(2)} incoming · ` : ''}tap for savings ›
+            </Text>
+          </Card.Content>
+        </Card>
+      </Animated.View>
 
-          <Text variant="titleMedium" style={styles.listTitle}>
-            Recent transactions
-          </Text>
-          <FlatList
-            style={styles.list}
-            data={transactions}
-            keyExtractor={(t) => t.id}
-            ItemSeparatorComponent={Divider}
-            renderItem={({ item }) => (
-              <List.Item
-                title={item.description}
-                titleStyle={styles.txnTitle}
-                descriptionStyle={styles.txnDesc}
-                description={`${item.bucket}${item.is_income ? ' · income' : ''}${
-                  item.status === 'pending' ? ' · pending' : ''
-                } · ${item.occurred_on}`}
-                right={() => (
-                  <Text style={styles.amount}>
-                    {item.is_income ? '+' : '-'}${Number(item.amount).toFixed(2)}
-                  </Text>
-                )}
-              />
-            )}
-            ListEmptyComponent={<Text style={styles.sub}>No transactions yet.</Text>}
-          />
-        </>
-      )}
-
-      <Button mode="outlined" onPress={() => supabase.auth.signOut()} style={styles.button}>
+      <Button
+        mode="outlined"
+        onPress={() => supabase.auth.signOut()}
+        style={styles.button}
+      >
         Sign out
       </Button>
     </View>
@@ -194,42 +73,37 @@ export default function Home({ session }: { session: Session }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 48,
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingBottom: 24,
     backgroundColor: colors.green,
   },
-  hero: {
-    marginBottom: 12,
-    backgroundColor: colors.greenCard,
-    borderWidth: 1,
-    borderColor: colors.gold,
+  centered: { alignItems: 'center' },
+  tagline: {
+    textAlign: 'center',
+    color: colors.mint,
+    fontStyle: 'italic',
+    fontSize: 18,
+    marginBottom: 20,
   },
-  pot: {
+  card: {
     marginBottom: 16,
     backgroundColor: colors.greenCard,
     borderWidth: 1,
     borderColor: colors.gold,
   },
-  heroContent: { alignItems: 'center', paddingVertical: 8 },
-  heroLabel: { color: colors.mint },
-  heroNumber: { color: colors.gold, marginVertical: 4 },
-  heroSub: { color: colors.mint },
-  potDivider: { marginVertical: 10 },
-  incomingLabel: { color: colors.mint, marginBottom: 4 },
-  incomingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 2,
+  cardContent: { alignItems: 'center', paddingVertical: 20 },
+  label: { color: colors.mint, fontSize: 16 },
+  big: {
+    color: colors.gold,
+    fontSize: 52,
+    fontWeight: '700',
+    marginVertical: 6,
   },
-  incomingText: { color: colors.cream },
-  listTitle: { color: colors.cream, marginBottom: 4 },
-  txnTitle: { color: colors.cream },
-  txnDesc: { color: colors.mint },
-  list: { flex: 1 },
-  spinner: { marginTop: 32 },
-  error: { color: '#FF8A80', textAlign: 'center', marginTop: 24 },
-  sub: { color: colors.creamDim, textAlign: 'center', marginBottom: 8 },
-  amount: { alignSelf: 'center', color: colors.cream },
-  button: { alignSelf: 'center', minWidth: 160, marginTop: 8 },
+  hint: { color: colors.creamDim, fontSize: 13 },
+  button: {
+    alignSelf: 'center',
+    minWidth: 160,
+    marginTop: 24,
+  },
 });

@@ -9,17 +9,19 @@ import SignIn from './screens/SignIn';
 import Home from './screens/Home';
 import Transactions from './screens/Transactions';
 import Savings from './screens/Savings';
+import Wishlist from './screens/Wishlist';
 import AddTransaction from './screens/AddTransaction';
 import { patiencentsTheme, colors } from './lib/theme';
 import { useBudgetData } from './lib/useBudgetData';
 
 // Which screen the signed-in user is on (our lightweight router, ADR-0009).
-type Screen = 'home' | 'transactions' | 'savings';
+type Screen = 'home' | 'transactions' | 'savings' | 'wishlist';
 
 const TABS: { key: Screen; label: string }[] = [
   { key: 'home', label: 'Home' },
   { key: 'transactions', label: 'Transactions' },
   { key: 'savings', label: 'Savings' },
+  { key: 'wishlist', label: 'Wishlist' },
 ];
 
 function TabBar({ screen, onChange }: { screen: Screen; onChange: (s: Screen) => void }) {
@@ -36,8 +38,8 @@ function TabBar({ screen, onChange }: { screen: Screen; onChange: (s: Screen) =>
   );
 }
 
-// Rendered once signed in. Fetches data ONCE and shows the active tab's screen,
-// plus a floating "+ Add" button that opens the add-transaction form.
+// Rendered once signed in. Fetches data ONCE and shows the active tab's screen.
+// The floating "+ Add" logs a transaction (hidden on Wishlist, which has its own add).
 function Main() {
   const data = useBudgetData();
   const [screen, setScreen] = useState<Screen>('home');
@@ -55,11 +57,14 @@ function Main() {
         )}
         {screen === 'transactions' && <Transactions data={data} />}
         {screen === 'savings' && <Savings data={data} />}
+        {screen === 'wishlist' && <Wishlist data={data} />}
       </View>
 
-      <Button mode="contained" onPress={() => setAddVisible(true)} style={styles.addButton}>
-        + Add
-      </Button>
+      {screen !== 'wishlist' && (
+        <Button mode="contained" onPress={() => setAddVisible(true)} style={styles.addButton}>
+          + Add
+        </Button>
+      )}
 
       <TabBar screen={screen} onChange={setScreen} />
 
@@ -68,7 +73,7 @@ function Main() {
         onDismiss={() => setAddVisible(false)}
         onAdded={() => {
           setAddVisible(false);
-          data.reload(); // refresh budget / pot / ledger with the new row
+          data.reload();
         }}
       />
     </View>
@@ -130,6 +135,6 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 12 },
-  tabLabel: { color: colors.mint, fontSize: 13 },
+  tabLabel: { color: colors.mint, fontSize: 12 },
   tabLabelActive: { color: colors.gold, fontWeight: '700' },
 });

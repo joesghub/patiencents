@@ -18,6 +18,13 @@ export type TransactionRow = {
   settles_on: string | null;
 };
 
+export type WishlistItem = {
+  id: string;
+  name: string;
+  price: number;
+  url: string | null;
+};
+
 export type BudgetData = {
   loading: boolean;
   error: string;
@@ -27,6 +34,8 @@ export type BudgetData = {
   potAsOf: string;
   savingsDays: SavingsDay[];
   projectedPot: number;
+  wishlist: WishlistItem[];
+  savingsRate: number; // average saved per day, for the Buy Day projection
   reload: () => void; // re-fetch everything (call after a write)
 };
 
@@ -44,18 +53,21 @@ export function useBudgetData(): BudgetData {
   const [potAsOf, setPotAsOf] = useState('');
   const [savingsDays, setSavingsDays] = useState<SavingsDay[]>([]);
   const [projectedPot, setProjectedPot] = useState(0);
+  const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
+  const [savingsRate, setSavingsRate] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   // load() is wrapped in useCallback so we can both run it on mount AND hand it
   // back as `reload` with a stable identity.
   const load = useCallback(async () => {
-    const [txnRes, profileRes] = await Promise.all([
+    const [txnRes, profileRes, wishRes] = await Promise.all([
       supabase.from('transactions').select('*').order('occurred_on', { ascending: true }),
       supabase.from('profiles').select('monthly_income, next_payday').single(),
+      supabase.from('wishlist_items').select('id, name, price, url').order('created_at', { ascending: true }),
     ]);
 
-    const firstError = txnRes.error || profileRes.error;
+    const firstError = txnRes.error || profileRes.error || wishRes.error;
     if (firstError) {
       setError(firstError.message);
       setLoading(false);
@@ -88,6 +100,11 @@ export function useBudgetData(): BudgetData {
     setProjectedPot(summary.projectedPot);
     setPotAsOf(summary.potAsOf ?? today);
 
+    // Saving pace = average of recent settled days' leftovers (ADR-0007 smoothing).
+    const settled = summary.savingsDays.filter((s) => s.settled).slice(0, 14);
+    setSavingsRate(settled.length ? settled.reduce((s, x) => s + x.amount, 0) / settled.length : 0);
+    setWishlist((wishRes.data ?? []) as WishlistItem[]);
+
     setLoading(false);
   }, []);
 
@@ -104,6 +121,8 @@ export function useBudgetData(): BudgetData {
     potAsOf,
     savingsDays,
     projectedPot,
+    wishlist,
+    savingsRate,
     reload: load,
   };
 }

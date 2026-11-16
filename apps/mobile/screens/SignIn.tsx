@@ -1,3 +1,5 @@
+// SignIn.tsx — sign in OR create an account. New accounts get their own isolated
+// data (RLS keys on the user id), so classmates never collide with each other.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TextInput, Button, Text, HelperText } from 'react-native-paper';
@@ -5,22 +7,31 @@ import { supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
 
 export default function SignIn() {
-  // Form state: one piece of state per field, plus error + loading flags.
-  const [email, setEmail] = useState('demo@patiencents.test');
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function signIn() {
+  async function submit() {
     setLoading(true);
     setError('');
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      setError(error.message); // show Supabase's message (e.g. "Invalid login credentials")
+    setNotice('');
+
+    if (mode === 'signin') {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setError(error.message);
+      // On success, App.tsx's onAuthStateChange swaps to the app automatically.
+    } else {
+      const { data, error } = await supabase.auth.signUp({ email, password });
+      if (error) setError(error.message);
+      else if (!data.session) {
+        // No session back = email confirmation is on in Supabase.
+        setNotice('Account created. Check your email to confirm, then log in.');
+      }
     }
     setLoading(false);
-    // On success we do nothing here: App.tsx's onAuthStateChange sees the new
-    // session and swaps this screen for Home automatically.
   }
 
   return (
@@ -50,15 +61,25 @@ export default function SignIn() {
           {error}
         </HelperText>
       ) : null}
+      {notice ? (
+        <HelperText type="info" visible>
+          {notice}
+        </HelperText>
+      ) : null}
 
+      <Button mode="contained" onPress={submit} loading={loading} disabled={loading} style={styles.button}>
+        {mode === 'signin' ? 'Log in' : 'Create account'}
+      </Button>
       <Button
-        mode="contained"
-        onPress={signIn}
-        loading={loading}
-        disabled={loading}
-        style={styles.button}
+        mode="text"
+        textColor={colors.mint}
+        onPress={() => {
+          setMode(mode === 'signin' ? 'signup' : 'signin');
+          setError('');
+          setNotice('');
+        }}
       >
-        Log in
+        {mode === 'signin' ? 'New here? Create an account' : 'Have an account? Log in'}
       </Button>
     </View>
   );

@@ -28,6 +28,7 @@ export type WishlistItem = {
 export type BudgetData = {
   loading: boolean;
   error: string;
+  needsOnboarding: boolean; // true for a new account with no income set
   ledger: LedgerDay<TransactionRow>[];
   budget: number;
   potConfirmed: number;
@@ -55,6 +56,7 @@ export function useBudgetData(): BudgetData {
   const [projectedPot, setProjectedPot] = useState(0);
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [savingsRate, setSavingsRate] = useState(0);
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -78,6 +80,14 @@ export function useBudgetData(): BudgetData {
     const profile = profileRes.data as Profile;
     const income = Number(profile.monthly_income);
     const today = todayISO();
+
+    // Brand-new account (no income/payday yet) → route to onboarding, skip math.
+    if (!income || income <= 0 || !profile.next_payday) {
+      setNeedsOnboarding(true);
+      setLoading(false);
+      return;
+    }
+    setNeedsOnboarding(false);
 
     const days = buildLedger(txns, profile);
     setLedger(days);
@@ -115,6 +125,7 @@ export function useBudgetData(): BudgetData {
   return {
     loading,
     error,
+    needsOnboarding,
     ledger,
     budget,
     potConfirmed,

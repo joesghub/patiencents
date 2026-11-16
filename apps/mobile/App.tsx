@@ -11,6 +11,7 @@ import Transactions from './screens/Transactions';
 import Savings from './screens/Savings';
 import Wishlist from './screens/Wishlist';
 import AddTransaction from './screens/AddTransaction';
+import Onboarding from './screens/Onboarding';
 import { patiencentsTheme, colors } from './lib/theme';
 import { useBudgetData } from './lib/useBudgetData';
 
@@ -44,6 +45,11 @@ function Main() {
   const data = useBudgetData();
   const [screen, setScreen] = useState<Screen>('home');
   const [addVisible, setAddVisible] = useState(false);
+
+  // New account with no income yet → one-time onboarding before the tabs.
+  if (!data.loading && data.needsOnboarding) {
+    return <Onboarding onDone={data.reload} />;
+  }
 
   return (
     <View style={styles.flex}>

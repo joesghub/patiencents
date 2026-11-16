@@ -21,6 +21,8 @@ export type TransactionRow = {
 export type SavingsDay = {
   day: string;
   amount: number; // that day's leftover (budget − spent)
+  budget: number; // that day's budget
+  spent: number; // that day's spending
   settled: boolean; // true = all that day's transactions have cleared
   lands: string | null; // when a not-yet-settled day will clear
 };
@@ -87,6 +89,8 @@ export function useBudgetData(): BudgetData {
       const savings: SavingsDay[] = [...days].reverse().map((d) => ({
         day: d.day,
         amount: d.deposit,
+        budget: d.budget,
+        spent: d.spent,
         settled: d.txns.every((t) => t.status === 'confirmed'),
         lands:
           d.txns

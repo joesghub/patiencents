@@ -31,11 +31,16 @@ export default function Savings({ data }: Props) {
               style={[styles.card, d.settled ? styles.settled : styles.incoming]}
             >
               <Card.Content style={styles.content}>
-                <View>
-                  <Text style={styles.label}>{d.settled ? 'Saved' : 'Incoming'}</Text>
-                  <Text style={styles.caption}>
-                    {d.settled ? formatDate(d.day) : `clears ${d.lands ? formatDate(d.lands) : 'soon'}`}
+                <View style={styles.left}>
+                  <Text style={styles.date}>{formatDate(d.day)}</Text>
+                  <Text style={styles.math}>
+                    ${d.budget.toFixed(2)} − ${d.spent.toFixed(2)}
                   </Text>
+                  {!d.settled && (
+                    <Text style={styles.clears}>
+                      incoming · clears {d.lands ? formatDate(d.lands) : 'soon'}
+                    </Text>
+                  )}
                 </View>
                 <Text style={[styles.amount, d.settled ? styles.amountSettled : styles.amountIncoming]}>
                   +${d.amount.toFixed(2)}
@@ -69,9 +74,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  label: { color: colors.cream, fontSize: 16 },
-  caption: { color: colors.creamDim, fontSize: 12, marginTop: 2 },
-  amount: { fontSize: 20, fontWeight: '700' },
+  left: { flex: 1 },
+  date: { color: colors.cream, fontSize: 16, fontWeight: '600' },
+  math: { color: colors.mint, fontSize: 13, marginTop: 2 },
+  clears: { color: colors.creamDim, fontSize: 12, marginTop: 2 },
+  amount: { fontSize: 22, fontWeight: '700', marginLeft: 12 },
   amountSettled: { color: colors.gold },
   amountIncoming: { color: colors.mint },
 });

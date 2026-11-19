@@ -16,6 +16,7 @@ Built in the AI Development Residency (Week 4) as a native mobile app.
 
 Full reasoning, build order, and decisions are in [`docs/`](docs/):
 - [`docs/architecture.md`](docs/architecture.md) — tiers, build order, demo-core plan
+- [`docs/database.md`](docs/database.md) — schema + ER diagram (Tier 3)
 - [`docs/adr/`](docs/adr/) — Architecture Decision Records
 
 ## Repository layout

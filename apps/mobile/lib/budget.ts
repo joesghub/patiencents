@@ -83,7 +83,7 @@ export function computeTodaysBudget(
 
   // 3) What's actually left to spend before payday:
   //    income, minus what you've spent, minus what you've set aside.
-  const available = Number(profile.monthly_income) - spent - potSaved;
+  const available = Number(profile.monthly_income) - spent;
 
   // 4) How many days to stretch that money over.
   const days = daysUntilPayday(profile.next_payday, today);

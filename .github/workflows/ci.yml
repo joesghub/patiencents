@@ -1,0 +1,76 @@
+name: CI
+
+# Runs on every push to any branch, and on pull requests. Each job below shows up
+# as its own pass/fail check on the commit in GitHub.
+on:
+  push:
+  pull_request:
+
+jobs:
+  # 1. Unit tests — guards the MVP logic (budget, Patience Pot, Buy Day).
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  # 2. Type check — guards that the TypeScript types line up across the app.
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+
+  # 3. Web build — the same export Vercel runs; proves the app still bundles.
+  build:
+    name: Web build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    # These are the PUBLIC Expo values (anon key is meant to ship in the client;
+    # row-level security protects the data). Same values as eas.json.
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: https://veblntnsuciguazssweo.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_lpEpBbs70TOsz8I4azhsaQ_D9XP00at
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo export -p web
+
+  # 4. Skills gate — validates the Week 1 Claude Skills (.claude/skills). A push
+  #    that breaks a SKILL.md's frontmatter fails this check.
+  skills-gate:
+    name: Skills gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: node scripts/check-skills.mjs

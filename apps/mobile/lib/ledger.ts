@@ -82,7 +82,7 @@ export type SavingsSummary = {
 
 type Settleable = { status: 'pending' | 'confirmed'; settles_on: string | null };
 
-export function summarizeSavings<T extends Settleable>(
+export function summarizeSavings<T extends Txn & Settleable>(
   ledger: LedgerDay<T>[]
 ): SavingsSummary {
   const savingsDays: SavingsDay[] = [...ledger].reverse().map((d) => ({

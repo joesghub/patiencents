@@ -13,7 +13,7 @@
 7. **Recommendations & BDD scenarios:** https://github.com/joesghub/patiencents/blob/main/security/recommendations.md
 8. **Reusable `security-audit` Claude skill:** https://github.com/joesghub/patiencents/blob/main/.claude/skills/security-audit/SKILL.md
 9. **Fixes (migrations):** [0004 lock down seed RPC](https://github.com/joesghub/patiencents/blob/main/supabase/migrations/0004_lock_down_seed_function.sql) · [0005 input bounds](https://github.com/joesghub/patiencents/blob/main/supabase/migrations/0005_input_bounds.sql)
-10. **Submission pull request:** _(add after opening)_
+10. **Submission pull request:** https://github.com/joesghub/patiencents/pull/5
 11. **Hosted Vercel app:** https://patiencents.vercel.app/
 
 ## Documents

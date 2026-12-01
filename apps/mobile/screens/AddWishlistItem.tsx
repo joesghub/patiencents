@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { Portal, Dialog, TextInput, Button, HelperText } from 'react-native-paper';
 import { supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
+import { MAX_AMOUNT, MAX_TEXT_LEN } from '../lib/limits';
 
 type Props = { visible: boolean; onDismiss: () => void; onAdded: () => void };
 
@@ -16,7 +17,12 @@ export default function AddWishlistItem({ visible, onDismiss, onAdded }: Props) 
   async function save() {
     const p = Number(price);
     if (!name.trim()) return setError('Add a name.');
-    if (!price || isNaN(p) || p <= 0) return setError('Enter a price greater than 0.');
+    // Cap the name length (PT-04).
+    if (name.trim().length > MAX_TEXT_LEN)
+      return setError(`Keep the name under ${MAX_TEXT_LEN} characters.`);
+    // Bound the price at both ends (PT-03): > 0 and <= MAX_AMOUNT.
+    if (!price || isNaN(p) || p <= 0 || p > MAX_AMOUNT)
+      return setError(`Enter a price between 0 and ${MAX_AMOUNT.toLocaleString()}.`);
 
     setSaving(true);
     setError('');
@@ -45,7 +51,13 @@ export default function AddWishlistItem({ visible, onDismiss, onAdded }: Props) 
       <Dialog visible={visible} onDismiss={onDismiss} style={styles.dialog}>
         <Dialog.Title style={styles.title}>Add wishlist item</Dialog.Title>
         <Dialog.Content>
-          <TextInput label="Name" value={name} onChangeText={setName} style={styles.input} />
+          <TextInput
+            label="Name"
+            value={name}
+            onChangeText={setName}
+            maxLength={MAX_TEXT_LEN}
+            style={styles.input}
+          />
           <TextInput
             label="Price"
             value={price}

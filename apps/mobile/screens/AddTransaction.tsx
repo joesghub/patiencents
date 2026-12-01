@@ -15,6 +15,7 @@ import {
 } from 'react-native-paper';
 import { supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
+import { MAX_AMOUNT, MAX_TEXT_LEN } from '../lib/limits';
 
 type Props = { visible: boolean; onDismiss: () => void; onAdded: () => void };
 
@@ -44,7 +45,13 @@ export default function AddTransaction({ visible, onDismiss, onAdded }: Props) {
   async function save() {
     const amt = Number(amount);
     if (!description.trim()) return setError('Add a description.');
-    if (!amount || isNaN(amt) || amt <= 0) return setError('Enter an amount greater than 0.');
+    // Cap the description length (PT-04): block multi-MB strings, not just empty ones.
+    if (description.trim().length > MAX_TEXT_LEN)
+      return setError(`Keep the description under ${MAX_TEXT_LEN} characters.`);
+    // Bound the amount at BOTH ends (PT-03): > 0 and <= MAX_AMOUNT. The old check had
+    // no ceiling, so a 10-billion amount passed and corrupted the budget math.
+    if (!amount || isNaN(amt) || amt <= 0 || amt > MAX_AMOUNT)
+      return setError(`Enter an amount between 0 and ${MAX_AMOUNT.toLocaleString()}.`);
 
     setSaving(true);
     setError('');
@@ -84,6 +91,7 @@ export default function AddTransaction({ visible, onDismiss, onAdded }: Props) {
             label="Description"
             value={description}
             onChangeText={setDescription}
+            maxLength={MAX_TEXT_LEN}
             style={styles.input}
           />
           <TextInput

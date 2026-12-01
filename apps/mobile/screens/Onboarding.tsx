@@ -6,6 +6,7 @@ import { StyleSheet, View, Image } from 'react-native';
 import { Text, TextInput, Button, HelperText } from 'react-native-paper';
 import { supabase } from '../lib/supabase';
 import { colors } from '../lib/theme';
+import { MAX_AMOUNT } from '../lib/limits';
 
 function firstOfNextMonth(): string {
   const d = new Date();
@@ -21,7 +22,9 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
 
   async function save() {
     const value = Number(income);
-    if (!income || isNaN(value) || value <= 0) return setError('Enter your monthly income.');
+    // Bound income at both ends (PT-03): > 0 and <= MAX_AMOUNT.
+    if (!income || isNaN(value) || value <= 0 || value > MAX_AMOUNT)
+      return setError(`Enter a monthly income between 0 and ${MAX_AMOUNT.toLocaleString()}.`);
 
     setSaving(true);
     setError('');

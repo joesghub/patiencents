@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Securing the Database Layer — Patiencents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&family=Nunito+Sans:ital,wght@0,400;0,600;0,700;0,800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#16392B; --greenCard:#1E4A38; --gold:#F2B33D; --cream:#F5EFE0;
+    --mint:#8FCFA6; --creamDim:#B9C9BD; --open:#E08A5B; --card2:#24533E;
+    --slab:'Zilla Slab', Georgia, serif; --sans:'Nunito Sans', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-snap-type:y mandatory; scroll-behavior:smooth;}
+  body{background:var(--green); color:var(--cream); font-family:var(--sans);}
+
+  /* Each slide fills the viewport; everything sized in vw so it scales with no JS. */
+  .slide{
+    position:relative; width:100vw; min-height:100vh; scroll-snap-align:start;
+    background:var(--green); padding:5vw 6.9vw;
+    display:flex; flex-direction:column; justify-content:center; overflow:hidden;
+  }
+  .slide.gold{background:var(--gold);}
+  .stage{width:100%;}
+
+  .eyebrow{font-weight:800; font-size:1.48vw; letter-spacing:.17em; text-transform:uppercase;
+    color:var(--gold); margin-bottom:1.7vw;}
+  .gold .eyebrow{color:var(--green); opacity:.85;}
+
+  h1{font-family:var(--slab); font-weight:700; font-size:7.3vw; line-height:.98; color:var(--cream); letter-spacing:-.04vw;}
+  h2{font-family:var(--slab); font-weight:700; font-size:4.1vw; line-height:1.04; color:var(--cream); letter-spacing:-.02vw;}
+  .gold h1,.gold h2{color:var(--green);}
+  .lead{font-family:var(--slab); font-style:italic; font-weight:600; font-size:3.1vw; color:var(--gold); margin-top:1.1vw;}
+  .gold .lead{color:var(--green);}
+  .sub{font-size:1.95vw; line-height:1.45; color:var(--cream); margin-top:1.7vw; max-width:60vw;}
+  .gold .sub{color:var(--green);}
+  .meta{font-size:1.35vw; color:var(--creamDim); position:absolute; left:6.9vw; bottom:4.6vw;}
+
+  .pagenum{position:absolute; right:6.6vw; bottom:4.2vw; display:flex; align-items:center; gap:.9vw;
+    font-weight:700; font-size:1.5vw; color:var(--cream);}
+  .gold .pagenum{color:var(--green);}
+  .pagenum svg{width:2.6vw; height:2.6vw; display:block;}
+
+  .points{margin-top:2.6vw; display:flex; flex-direction:column; gap:1.4vw; max-width:88vw;}
+  .row{display:flex; align-items:flex-start; gap:1.4vw;}
+  .dot{flex:0 0 auto; width:1.25vw; height:1.25vw; border-radius:50%; background:var(--gold); margin-top:.7vw;}
+  .row-h{font-family:var(--slab); font-weight:700; font-size:1.9vw; color:var(--cream); width:27vw; flex:0 0 auto;}
+  .row-b{font-size:1.56vw; line-height:1.38; color:var(--creamDim);}
+
+  .cards{display:flex; gap:1.7vw; margin-top:2.4vw;}
+  .card{background:var(--greenCard); border-radius:1.4vw; padding:2.1vw 2vw; flex:1;}
+  .card.payoff{background:var(--gold);}
+  .card .cnum{font-family:var(--slab); font-weight:700; font-size:3.1vw; color:var(--gold); line-height:1;}
+  .card.payoff .cnum{color:var(--green);}
+  .card .ctitle{font-family:var(--slab); font-weight:700; font-size:2.1vw; color:var(--cream); margin:.55vw 0 .7vw;}
+  .card.payoff .ctitle{color:var(--green);}
+  .card .cbody{font-size:1.4vw; line-height:1.4; color:var(--creamDim);}
+  .card.payoff .cbody{color:var(--green);}
+
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:1.25vw 2vw; margin-top:2.6vw;}
+  .fam{display:flex; align-items:center; gap:1.25vw; background:var(--greenCard); border-radius:1.1vw; padding:1.25vw 1.56vw;}
+  .chip{flex:0 0 auto; min-width:4.8vw; text-align:center; font-family:var(--slab); font-weight:700; font-size:1.48vw;
+    color:var(--green); background:var(--gold); border-radius:.6vw; padding:.45vw 0;}
+  .fam .fname{font-weight:700; font-size:1.72vw; color:var(--cream);}
+
+  .callout{margin-top:2.6vw; background:var(--greenCard); border-radius:1.25vw; padding:1.9vw 2.2vw;
+    font-size:1.72vw; line-height:1.42; color:var(--cream);}
+  .callout b{color:var(--gold);}
+  .callout.solid, .callout.solid b{color:var(--green);} .callout.solid{background:var(--gold);}
+
+  .flowlabel{font-weight:700; font-size:1.56vw; color:var(--gold); margin:2vw 0 .9vw;}
+  .flowlabel.dim{color:var(--creamDim);}
+  .flow{display:flex; align-items:center; gap:1.4vw;}
+  .fbox{border-radius:1.1vw; padding:1.4vw 1.4vw; font-weight:700; font-size:1.5vw; text-align:center;
+    min-height:5vw; display:flex; align-items:center; justify-content:center;}
+  .fbox.plain{background:var(--greenCard); color:var(--creamDim); flex:0 0 19vw;}
+  .fbox.key{background:var(--greenCard); color:var(--mint); border:.16vw solid var(--mint); flex:1;}
+  .fbox.api{background:var(--gold); color:var(--green); flex:1;}
+  .fbox.db{background:var(--mint); color:var(--green); flex:0 0 15vw;}
+  .farrow{color:var(--gold); font-size:2.3vw; font-weight:800;}
+
+  table{width:100%; border-collapse:collapse; margin-top:2.4vw;}
+  th,td{text-align:left; padding:.95vw 1.25vw; border-bottom:.08vw solid #2f5a45; font-size:1.52vw; vertical-align:middle;}
+  th{font-weight:800; color:var(--green); background:var(--gold); font-size:1.35vw;}
+  th:first-child{border-radius:.7vw 0 0 0;} th:last-child{border-radius:0 .7vw 0 0;}
+  td{color:var(--cream);} .mono{font-family:'Courier New',monospace;}
+  td.muted{color:var(--creamDim);}
+  .sc{font-weight:800;} .sc.done{color:var(--mint);} .sc.open{color:var(--open);}
+  .sc.platform{color:#86BCCB;} .sc.later{color:var(--creamDim);}
+
+  .two{display:flex; gap:2vw; margin-top:2.4vw;}
+  .panel{flex:1; border-radius:1.4vw; padding:2vw 2.2vw;}
+  .panel.hole{background:#3A2A22; border:.16vw solid var(--open);}
+  .panel.fix{background:var(--card2); border:.16vw solid var(--mint);}
+  .panel .plabel{font-weight:800; letter-spacing:.12em; font-size:1.25vw; text-transform:uppercase;}
+  .panel.hole .plabel{color:var(--open);} .panel.fix .plabel{color:var(--mint);}
+  .panel .ptext{font-size:1.56vw; line-height:1.4; color:var(--cream); margin:1.1vw 0;}
+  .sev{display:inline-block; background:var(--open); color:#2a1a12; font-weight:800; font-size:1.1vw;
+    padding:.25vw .9vw; border-radius:1.4vw; margin-left:.8vw; vertical-align:middle;}
+  .code{background:#10271D; border-radius:.78vw; padding:1.2vw 1.4vw; font-family:'Courier New',monospace;
+    font-size:1.3vw; line-height:1.5; color:var(--mint); margin-top:.8vw; white-space:pre;}
+  .code.red{color:#F0B49A; background:#241812;}
+  .verify{font-family:'Courier New',monospace; font-size:1.4vw; color:var(--cream); margin-top:.9vw;}
+  .verify b{color:var(--mint);}
+
+  @media print{
+    html{scroll-snap-type:none;}
+    .slide{page-break-after:always; min-height:0; height:56.25vw;}
+    @page{size:1280px 720px; margin:0;}
+  }
+</style>
+</head>
+<body>
+
+<svg style="display:none"><symbol id="sprout" viewBox="0 0 48 48">
+  <path d="M15 30 h18 l-2 11 a2 2 0 0 1-2 2 H19 a2 2 0 0 1-2-2 z" fill="currentColor"/>
+  <rect x="14" y="27" width="20" height="4" rx="2" fill="currentColor"/>
+  <path d="M24 30 V16" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M24 20 C24 14 19 12 15 13 C15 19 20 21 24 20Z" fill="currentColor"/>
+  <path d="M24 17 C24 12 29 10 33 11 C33 16 28 18 24 17Z" fill="currentColor"/>
+</symbol></svg>
+
+<!-- 1 TITLE -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">Information &amp; Network Security &nbsp;·&nbsp; Research Report</div>
+    <h1>Securing the<br>Database Layer</h1>
+    <div class="lead">Where authorization is truly decided.</div>
+    <div class="sub">A look at the layer where data comes to rest: how it is attacked, why it is hard to defend, and what Patiencents does about it.</div>
+  </div>
+  <div class="meta">Joe R &nbsp;·&nbsp; 2026-11-30 &nbsp;·&nbsp; Case study: Patiencents (Supabase / Postgres)</div>
+  <svg style="position:absolute; right:5.5vw; top:19vw; width:33vw; height:33vw;" viewBox="0 0 420 420">
+    <circle cx="210" cy="210" r="200" fill="#1E4A38"/>
+    <circle cx="150" cy="200" r="26" fill="#F2B33D"/>
+    <circle cx="285" cy="215" r="24" fill="#F2B33D"/>
+    <path d="M160 290 h120 l-14 70 a10 10 0 0 1-10 8 H184 a10 10 0 0 1-10-8 z" fill="#F2B33D"/>
+    <rect x="154" y="276" width="132" height="22" rx="11" fill="#F2B33D"/>
+    <path d="M220 288 V150" stroke="#8FCFA6" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <path d="M220 190 C220 150 178 135 140 145 C140 195 184 210 220 190Z" fill="#8FCFA6"/>
+    <path d="M220 165 C220 120 262 108 300 118 C300 162 258 178 220 165Z" fill="#8FCFA6"/>
+  </svg>
+  <div class="pagenum"><span>1 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 2 GOLD PUNCH -->
+<section class="slide gold">
+  <div class="stage">
+    <div class="eyebrow">The stakes</div>
+    <h1>Every app is a<br>guardian of data.</h1>
+    <div class="lead">And the database is its last line of defense.</div>
+    <div class="sub">The interface can be perfect and the logic correct, but if the database layer is poorly defended, an attacker who reaches it can read, alter, or destroy everything the app exists to protect.</div>
+  </div>
+  <div class="pagenum"><span>2 / 10</span><svg style="color:#16392B"><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 3 NO MIDDLE TIER -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">Why it matters</div>
+    <h2>In Patiencents, the database is the security boundary</h2>
+    <div class="flowlabel dim">Traditional web app: your server is the gatekeeper</div>
+    <div class="flow">
+      <div class="fbox plain">Browser</div><div class="farrow">&rarr;</div>
+      <div class="fbox key">Your server (the gatekeeper)</div><div class="farrow">&rarr;</div>
+      <div class="fbox db">Database</div>
+    </div>
+    <div class="flowlabel">Patiencents: no middle tier of your own</div>
+    <div class="flow">
+      <div class="fbox plain">Browser</div><div class="farrow">&rarr;</div>
+      <div class="fbox api">PostgREST (auto-generated API)</div><div class="farrow">&rarr;</div>
+      <div class="fbox db">Database</div>
+    </div>
+    <div class="callout"><b>The database&rsquo;s own rules (RLS + GRANTs) are the API&rsquo;s security.</b> The public anon key ships in every browser, so an attacker can skip your UI and hit the API directly. The database must enforce every rule itself.</div>
+  </div>
+  <div class="pagenum"><span>3 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 4 ATTACK FAMILIES -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">The attack surface</div>
+    <h2>The attack families, by OWASP Top 10</h2>
+    <div class="grid">
+      <div class="fam"><div class="chip">A03</div><div class="fname">Injection</div></div>
+      <div class="fam"><div class="chip">A01</div><div class="fname">Broken access control</div></div>
+      <div class="fam"><div class="chip">A07</div><div class="fname">Auth weaknesses</div></div>
+      <div class="fam"><div class="chip">A02</div><div class="fname">Sensitive data exposure</div></div>
+      <div class="fam"><div class="chip">A04</div><div class="fname">Insecure design (no bounds)</div></div>
+      <div class="fam"><div class="chip">A05</div><div class="fname">Misconfiguration</div></div>
+      <div class="fam"><div class="chip">A09</div><div class="fname">Logging gaps</div></div>
+      <div class="fam"><div class="chip">DoS</div><div class="fname">Resource abuse</div></div>
+    </div>
+    <div class="callout solid"><b>One move unifies most of them:</b> ignore the website, take the public anon key, and send crafted requests straight to the API.</div>
+  </div>
+  <div class="pagenum"><span>4 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 5 HOW EXPLOITED -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">Mechanism</div>
+    <h2>How these are actually exploited</h2>
+    <table>
+      <tr><th style="width:23vw">Attack</th><th>The attacker&rsquo;s move</th></tr>
+      <tr><td>SQL injection</td><td>Type <span class="mono">' OR '1'='1</span> into a field that gets glued into the SQL text</td></tr>
+      <tr><td>Broken access control</td><td>Call <span class="mono">rpc('seed_starter_data', { uid: '&lt;victim&gt;' })</span> with a copied anon key</td></tr>
+      <tr><td>Leaked super-key</td><td>Find a <span class="mono">service_role</span> key in the repo or bundle, query with RLS off</td></tr>
+      <tr><td>Data exposure</td><td>Never touch the live app: grab a backup or snapshot and read it offline</td></tr>
+      <tr><td>Missing bounds</td><td>Submit a 10-billion income or a 5&nbsp;MB string the app forgot to cap</td></tr>
+    </table>
+  </div>
+  <div class="pagenum"><span>5 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 6 WHY HARD -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">The challenge</div>
+    <h2>Why this layer is uniquely hard to secure</h2>
+    <div class="points">
+      <div class="row"><div class="dot"></div><div class="row-h">Highest-value target</div><div class="row-b">Everything an attacker ultimately wants lives here. Mostly right is not enough.</div></div>
+      <div class="row"><div class="dot"></div><div class="row-h">Spread across small rules</div><div class="row-b">RLS needs a correct policy on every table and operation. One table left off fails OPEN, not closed.</div></div>
+      <div class="row"><div class="dot"></div><div class="row-h">Privileged code bypasses RLS</div><div class="row-b">SECURITY DEFINER functions run as their creator by design. Easy to leave one publicly callable.</div></div>
+      <div class="row"><div class="dot"></div><div class="row-h">The schema is the API</div><div class="row-b">With PostgREST, every public table and function is exposed by default. Lock it down explicitly.</div></div>
+      <div class="row"><div class="dot"></div><div class="row-h">It fails silently and totally</div><div class="row-b">A broken button is obvious. A missing policy looks normal until someone queries without a filter.</div></div>
+    </div>
+  </div>
+  <div class="pagenum"><span>6 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 7 DEFENSES -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">The defenses</div>
+    <h2>What good looks like, by OWASP</h2>
+    <div class="cards">
+      <div class="card"><div class="cnum">1</div><div class="ctitle">Authorize in the DB</div><div class="cbody">RLS + owner policies on all four operations, WITH CHECK on writes, locked-down privileged functions, no super-key in the client.</div></div>
+      <div class="card"><div class="cnum">2</div><div class="ctitle">Kill injection</div><div class="cbody">Parameterized queries or a vetted builder everywhere. Never concatenate input into SQL.</div></div>
+      <div class="card"><div class="cnum">3</div><div class="ctitle">Refuse bad data</div><div class="cbody">CHECK constraints for ranges and lengths, plus NOT NULL and foreign keys.</div></div>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="cnum">4</div><div class="ctitle">Protect at rest</div><div class="cbody">Encrypt storage and backups, hash passwords, store only what you need.</div></div>
+      <div class="card"><div class="cnum">5</div><div class="ctitle">Harden config</div><div class="cbody">Keep the DB off the public internet, least-privilege GRANTs, generic errors to clients.</div></div>
+      <div class="card payoff"><div class="cnum">6</div><div class="ctitle">Test adversarially</div><div class="cbody">Prove user A cannot read or write user B&rsquo;s rows. Make the audit repeatable.</div></div>
+    </div>
+  </div>
+  <div class="pagenum"><span>7 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 8 SCORECARD -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">Where we stand</div>
+    <h2>Where Patiencents stands today</h2>
+    <table>
+      <tr><th>Defense</th><th style="width:12vw">Status</th><th style="width:26vw">How / where it lives</th></tr>
+      <tr><td>RLS on every table</td><td class="sc done">Done</td><td class="muted mono">0001:55&ndash;58</td></tr>
+      <tr><td>Owner policies, all operations</td><td class="sc done">Done</td><td class="muted mono">0001:62&ndash;78</td></tr>
+      <tr><td>Writes scoped by the DB (WITH CHECK)</td><td class="sc done">Done</td><td class="muted mono">0001:70&ndash;78</td></tr>
+      <tr><td>Privileged functions locked down</td><td class="sc done">Done</td><td class="muted">search_path + REVOKE (0004)</td></tr>
+      <tr><td>No super-role key in the client</td><td class="sc done">Done</td><td class="muted mono">supabase.ts:8</td></tr>
+      <tr><td>No injection surface</td><td class="sc done">Done</td><td class="muted">query builder (T-06)</td></tr>
+      <tr><td>Input bounds &amp; text lengths</td><td class="sc done">Done</td><td class="muted">CHECK constraints (0005)</td></tr>
+      <tr><td>Encryption &amp; network isolation</td><td class="sc platform">Platform</td><td class="muted">handled by Supabase</td></tr>
+      <tr><td>Monitoring &amp; automated auth tests</td><td class="sc later">Later</td><td class="muted">defer to real users</td></tr>
+    </table>
+  </div>
+  <div class="pagenum"><span>8 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 9 CASE STUDY -->
+<section class="slide">
+  <div class="stage">
+    <div class="eyebrow">Case study</div>
+    <h2>PT-01: found and fixed</h2>
+    <div class="two">
+      <div class="panel hole">
+        <div class="plabel">The hole <span class="sev">HIGH</span></div>
+        <div class="ptext">A <b>SECURITY DEFINER</b> function, <span class="mono">seed_starter_data(uid)</span>, was publicly callable and accepted any user&rsquo;s id, so it bypassed RLS and could write rows into another user&rsquo;s account.</div>
+        <div class="code red">supabase.rpc(
+  'seed_starter_data',
+  { uid: '&lt;any user id&gt;' }
+)</div>
+      </div>
+      <div class="panel fix">
+        <div class="plabel">The fix</div>
+        <div class="ptext">Remove the default public EXECUTE grant (migration 0004). Signup seeding still works, because it runs as the function owner.</div>
+        <div class="code">revoke execute on function
+  seed_starter_data(uuid)
+  from public, anon, authenticated;</div>
+        <div class="verify">anon = <b>false</b> &nbsp;·&nbsp; authenticated = <b>false</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="pagenum"><span>9 / 10</span><svg><use href="#sprout"/></svg></div>
+</section>
+
+<!-- 10 GOLD PUNCH CONCLUSION -->
+<section class="slide gold">
+  <div class="stage">
+    <div class="eyebrow">Conclusion</div>
+    <h1>Mostly right is not<br>the same as secure.</h1>
+    <div class="sub" style="max-width:66vw;">The defenses are well understood, but they must be applied completely, because the layer fails silently and totally when a single rule is missed. Patiencents shows both sides: a sound RLS-first design that held, and one overlooked grant (PT-01) that opened a hole until it was found and revoked.</div>
+    <div class="lead" style="margin-top:1.8vw;">Least-privilege, tested, enforced in the database.</div>
+  </div>
+  <div class="pagenum"><span>10 / 10</span><svg style="color:#16392B"><use href="#sprout"/></svg></div>
+</section>
+
+</body>
+</html>

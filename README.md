@@ -14,6 +14,8 @@ An ADHD-friendly budgeting app that turns impulse spending into patient saving.
 > to see what Patiencents is without running it. The screenshots below are from the
 > live app. Built in the AI Development Residency (Week 4) as a native mobile app.
 
+**🔗 Live demo:** <https://patiencents.vercel.app/>
+
 ## What it is
 
 I built a demo core MVP of my Patiencents app. It has four screens that take the

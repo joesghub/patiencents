@@ -1,8 +1,8 @@
+# Patiencents
+
 <div align="center">
 
-<img src="apps/mobile/assets/icon.png" alt="Patiencents logo" width="120" />
-
-# Patiencents
+<img src="apps/mobile/assets/icon.png" alt="Patiencents logo" width="240" />
 
 **Patience pays.**
 
@@ -28,6 +28,12 @@ The three ideas that carry the app:
 - **Today's Budget.** Your monthly income, spread into one daily spending number.
 - **Patience Pot.** Whatever you don't spend from your daily budget is added to your Patience Pot.
 - **Buy Day.** For items that are outside of your current Patience Pot, I look at your last 14 days of confirmed Pot deposits to determine a savings rate and generate a projected Buy Day date.
+
+<div align="center">
+
+<img src="apps/mobile/assets/splash-icon.png" alt="Patiencents splash" width="560" />
+
+</div>
 
 ## See it in action
 
